@@ -1,31 +1,21 @@
-import javax.annotation.Nullable
-
 apply plugin: 'com.android.application'
 
-def getProperties(String fileName) {
-    final Properties properties = new Properties()
-    def file = file(fileName)
-    if (file.exists()) {
-        file.withInputStream { stream -> properties.load(stream) }
-    }
-    return properties
-}
-
-static def getProperty(@Nullable Properties properties, String name) {
-    return properties.getProperty(name) ?: "$name missing"
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
 }
 
 android {
-    compileSdkVersion 30
-    buildToolsVersion '30.0.2'
+    compileSdk 34
+    namespace 'org.maxfive'
     defaultConfig {
-        minSdkVersion 21
-        targetSdkVersion 30
+        minSdk 21
+        targetSdk 34
 
-        renderscriptTargetApi 30
         vectorDrawables.useSupportLibrary = true
 
-        applicationId 'com.maxfour.music'
+        applicationId 'org.maxfive'
         versionCode 13
         versionName '1.3.4'
 
@@ -33,11 +23,10 @@ android {
     }
     signingConfigs {
         release {
-            Properties properties = getProperties('*directory*')
-            keyAlias getProperty(properties, 'keyAlias')
-            keyPassword getProperty(properties, 'storePassword')
-            storeFile file(getProperty(properties, 'storeFile'))
-            storePassword getProperty(properties, 'keyPassword')
+            storeFile     file(keystoreProps['storeFile'])
+            storePassword keystoreProps['storePassword']
+            keyAlias      keystoreProps['keyAlias']
+            keyPassword   keystoreProps['keyPassword']
         }
     }
     buildTypes {
@@ -51,11 +40,10 @@ android {
             applicationIdSuffix '.debug'
         }
     }
-    packagingOptions {
-        exclude 'META-INF/LICENSE'
-        exclude 'META-INF/NOTICE'
+    packaging {
+        resources.excludes += ['META-INF/LICENSE', 'META-INF/NOTICE']
     }
-    lintOptions {
+    lint {
         disable 'MissingTranslation'
         disable 'InvalidPackage'
         abortOnError false
@@ -64,10 +52,18 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
-    // Required for IntroActivity
-    dataBinding {
-        enabled = true
+    buildFeatures {
+        dataBinding = true
+        buildConfig = true
     }
+}
+
+configurations.all {
+    // Exclude the JCenter coordinate since we use the JitPack one to avoid class duplication
+    exclude group: 'com.afollestad.material-dialogs'
+    // Kotlin 1.8+ stdlib already includes jdk7/jdk8 extensions
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
 }
 
 dependencies {
@@ -84,23 +80,20 @@ dependencies {
     implementation 'androidx.recyclerview:recyclerview:1.1.0'
     implementation 'com.google.android.material:material:1.2.1'
 
-    implementation 'com.afollestad:material-cab:0.1.12'
-    implementation 'com.afollestad.material-dialogs:commons:0.9.6.0'
-    implementation 'com.afollestad.material-dialogs:core:0.9.6.0'
+    implementation 'com.github.afollestad:material-cab:0.1.12'
+    implementation 'com.github.afollestad.material-dialogs:commons:0.9.6.0'
+    implementation 'com.github.afollestad.material-dialogs:core:0.9.6.0'
     implementation 'com.github.kabouzeid:AndroidSlidingUpPanel:6'
     implementation 'com.github.kabouzeid:app-theme-helper:1.3.10'
     implementation 'com.github.kabouzeid:RecyclerView-FastScroll:1.0.16-kmod'
     implementation 'com.github.kabouzeid:SeekArc:1.2-kmod'
     implementation 'com.github.ksoichiro:android-observablescrollview:1.6.0'
-    implementation 'com.heinrichreimersoftware:material-intro:2.0.0'
+    implementation 'com.github.HeinrichReimer:material-intro:2.0.0'
     implementation 'de.psdev.licensesdialog:licensesdialog:2.1.0'
     implementation 'me.zhanghai.android.materialprogressbar:library:1.6.1'
     implementation('com.h6ah4i.android.widget.advrecyclerview:advrecyclerview:0.11.0@aar') {
         transitive = true
     }
-
-    implementation 'com.jakewharton:butterknife:10.2.1'
-    annotationProcessor 'com.jakewharton:butterknife-compiler:10.2.1'
 
     implementation 'com.google.code.gson:gson:2.8.6'
     implementation 'com.squareup.retrofit2:retrofit:2.5.0'
